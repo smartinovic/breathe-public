@@ -1,0 +1,90 @@
+# ESPHome: put the PMS5003's readings on the network.
+#
+# Two ways to use this file, same config either way:
+#
+#   A. Tap the detector you already own. Connect only the sensor's TX and GND
+#      to the ESP32 -- it listens, it never transmits, so the kit's own MCU
+#      keeps driving the display exactly as before.
+#   B. Drive a PMS5003 of your own. Identical wiring plus 5V to the sensor.
+#
+# There is no Home Assistant here on purpose: `web_server` serves plain JSON at
+# http://pms-tap.local/sensor/pm2_5, which is what breathe polls.
+
+substitutions:
+  name: pms-tap
+  friendly_name: "PMS5003 tap"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+# UART0 is the USB console; freeing it avoids any contention with the sensor
+# UART and keeps boot logs off the data line.
+logger:
+  baud_rate: 0
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # The sensor reports every second; sleeping the radio adds latency for no
+  # meaningful power saving on a mains-powered board.
+  power_save_mode: none
+  ap:
+    ssid: "${name} setup"
+    password: !secret fallback_password
+
+captive_portal:
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+web_server:
+  port: 80
+  version: 3
+
+uart:
+  id: pms_uart
+  rx_pin: GPIO16      # <- PMS5003 pin 5, "TX"
+  baud_rate: 9600     # fixed by the sensor; not negotiable
+  # No tx_pin on purpose. Driving the sensor's RX would fight the detector's
+  # own MCU for the line. Listening is passive and electrically harmless.
+
+sensor:
+  - platform: pmsx003
+    type: PMSX003
+    uart_id: pms_uart
+    pm_1_0:
+      name: "PM1.0"
+      id: pm_1_0
+      filters:
+        - throttle_average: 60s
+    pm_2_5:
+      name: "PM2.5"
+      id: pm_2_5
+      filters:
+        # The raw stream is one frame per second and jumps around; a one-minute
+        # average is what you actually want to make a decision on.
+        - throttle_average: 60s
+    pm_10_0:
+      name: "PM10"
+      id: pm_10_0
+      filters:
+        - throttle_average: 60s
+
+  - platform: wifi_signal
+    name: "WiFi signal"
+    update_interval: 120s
+
+  - platform: uptime
+    name: "Uptime"
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP"

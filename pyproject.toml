@@ -1,0 +1,26 @@
+[project]
+name = "breathe"
+version = "0.1.0"
+description = "PM2.5-driven, presence-gated control of Xiaomi air purifiers over the LAN"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+dependencies = [
+    "paho-mqtt>=2.0",
+    "python-miio>=0.5.12",
+    # Pinned for the deployment target: the always-on Mac is a 2015 Intel
+    # machine on macOS 12, whose Python reports a macosx-10.15 platform tag.
+    # cryptography 49+ ships no wheel that matches, so pip falls back to a Rust
+    # + OpenSSL source build and fails. 48.0.1 still publishes
+    # macosx_10_9_universal2. Keeping both machines on the same pin also keeps
+    # them reproducible.
+    "cryptography<49",
+    "micloud>=0.6",
+    "requests>=2.31",
+]
+
+[project.scripts]
+breathe = "breathe.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

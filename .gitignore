@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Generated from the template with absolute paths baked in.
+launchd/com.stefan.breathe.plist
+
+# Wi-Fi password and OTA key. Only the .example belongs in git.
+esphome/secrets.yaml
+esphome/.esphome/
+*.bin
+
+# Never: device tokens and the WAQI key live in ~/.config/breathe/config.toml,
+# and the history + status file in ~/.local/state/breathe/. Nothing with a
+# secret in it is supposed to be inside this tree at all, but if a stray copy
+# lands here it must not be committed.
+config.toml
+*.db
+status.json
