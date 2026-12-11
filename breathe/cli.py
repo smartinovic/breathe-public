@@ -109,13 +109,33 @@ night_mode = "cap"        # silent | cap | none
 '''
 
 
+def _broadcast_targets() -> list[str]:
+    """The limited broadcast, plus the directed broadcast of this host's /24.
+
+    macOS sends 255.255.255.255 out of one interface only, and some routers
+    drop it, so the subnet's own x.y.z.255 goes out as well. The /24 is an
+    assumption that fits home LANs; on a wider subnet the first target still
+    applies.
+    """
+    targets = ["255.255.255.255"]
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))  # UDP connect sends nothing; it only picks the route
+            own = probe.getsockname()[0]
+        if not own.startswith("127."):
+            targets.append(own.rsplit(".", 1)[0] + ".255")
+    except OSError:
+        pass
+    return targets
+
+
 def discover(timeout: float = 6.0) -> list[dict]:
     """miIO discovery broadcast: who on this LAN speaks the Xiaomi protocol."""
     hello = bytes.fromhex("21310020") + b"\xff" * 28
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     sock.settimeout(0.4)
-    for target in ("255.255.255.255", "192.168.0.255"):
+    for target in _broadcast_targets():
         try:
             sock.sendto(hello, (target, 54321))
         except OSError:

@@ -138,7 +138,12 @@ class XiaomiCloud:
         SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
         self.cookies = self.session.cookies
         blob = {k: v for k, v in self.__dict__.items() if k != "session"}
-        SESSION_FILE.write_bytes(pickle.dumps(blob))
+        # Created 0600 so the session cookies are never readable by others,
+        # not even between the write and a later chmod. The chmod still
+        # covers a file left by an older version with wider permissions.
+        fd = os.open(SESSION_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(pickle.dumps(blob))
         SESSION_FILE.chmod(0o600)
 
     @classmethod
